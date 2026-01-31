@@ -97,15 +97,68 @@ export const workflowRouter = createTRPCRouter({
 
       // Create new nodes
       if (data.nodes) {
-        await ctx.db.node.createMany({
-          data: data.nodes.map((node: any) => ({
-            id: node.id,
-            workflowId: id,
-            type: node.type,
-            position: node.position,
-            data: node.data,
-          })),
-        })
+        const sanitizeData = (d: any) => {
+          try {
+            const copy = JSON.parse(JSON.stringify(d))
+            const MAX_STR = 100000 // 100KB per string field
+            const walk = (obj: any) => {
+              if (!obj || typeof obj !== 'object') return
+              for (const k of Object.keys(obj)) {
+                const v = obj[k]
+                if (typeof v === 'string') {
+                  if (v.length > MAX_STR) obj[k] = v.slice(0, MAX_STR) + '... [TRUNCATED]'
+                } else if (typeof v === 'object') {
+                  walk(v)
+                }
+              }
+            }
+            walk(copy)
+            return copy
+          } catch (e) {
+            return null
+          }
+        }
+
+        // Diagnostic: check for very large string fields before inserting
+        const maxStringInfo = (d: any) => {
+          let maxLen = 0
+          let keyPath = ''
+          const walk = (obj: any, path = '') => {
+            if (!obj || typeof obj !== 'object') return
+            for (const k of Object.keys(obj)) {
+              const v = obj[k]
+              const p = path ? `${path}.${k}` : k
+              if (typeof v === 'string') {
+                if (v.length > maxLen) {
+                  maxLen = v.length
+                  keyPath = p
+                }
+              } else if (typeof v === 'object') {
+                walk(v, p)
+              }
+            }
+          }
+          walk(d)
+          return { maxLen, keyPath }
+        }
+
+        for (const node of data.nodes) {
+          const info = maxStringInfo(node.data)
+          if (info.maxLen > 1000000) {
+            // log only metadata to avoid huge output
+            console.warn(`[workflow.update] node ${node.id} has very large string at ${info.keyPath} (${info.maxLen} chars)`)
+          }
+        }
+
+        const sanitized = data.nodes.map((node: any) => ({
+          id: node.id,
+          workflowId: id,
+          type: node.type,
+          position: node.position,
+          data: sanitizeData(node.data),
+        }))
+
+        await ctx.db.node.createMany({ data: sanitized })
       }
 
       // Create new edges
@@ -141,6 +194,28 @@ export const workflowRouter = createTRPCRouter({
         throw new Error('Workflow not found')
       }
 
+      const sanitizeData = (d: any) => {
+        try {
+          const copy = JSON.parse(JSON.stringify(d))
+          const MAX_STR = 100000
+          const walk = (obj: any) => {
+            if (!obj || typeof obj !== 'object') return
+            for (const k of Object.keys(obj)) {
+              const v = obj[k]
+              if (typeof v === 'string') {
+                if (v.length > MAX_STR) obj[k] = v.slice(0, MAX_STR) + '... [TRUNCATED]'
+              } else if (typeof v === 'object') {
+                walk(v)
+              }
+            }
+          }
+          walk(copy)
+          return copy
+        } catch (e) {
+          return null
+        }
+      }
+
       const newWorkflow = await ctx.db.workflow.create({
         data: {
           name: `${existing.name} (Copy)`,
@@ -152,7 +227,7 @@ export const workflowRouter = createTRPCRouter({
             create: existing.nodes.map((node) => ({
               type: node.type,
               position: node.position as any,
-              data: node.data as any,
+              data: sanitizeData(node.data) as any,
             })),
           },
           edges: {

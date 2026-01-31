@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { UserButton, useUser } from '@clerk/nextjs'
+import { useRouter } from 'next/navigation'
+import { useToast } from '@/hooks/use-toast'
 import { api } from '@/lib/trpc/client'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -19,18 +21,16 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import { Plus, Folder, FileText, ChevronRight, Search, Menu, LayoutGrid, Users, Box, ArrowDown, ArrowUp, ChevronLeft, Trash2 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { useToast } from '@/hooks/use-toast'
-import { CreateFolderModal } from '@/components/modals/CreateFolderModal'
+import { CreateFolderModal } from '@/components/create-folder-modal'
 
 export default function HomePage() {
   const { user } = useUser()
   const router = useRouter()
   const { toast } = useToast()
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [viewMode, setViewMode] = useState<"grid" | "list">('grid')
   const [currentPage, setCurrentPage] = useState(1)
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null)
-  const [sortConfig, setSortConfig] = useState<{ key: 'updatedAt' | 'createdAt' | 'name', direction: 'asc' | 'desc' }>({ key: 'updatedAt', direction: 'desc' })
+  const [sortConfig, setSortConfig] = useState<{ key: "updatedAt" | "createdAt" | "name", direction: "asc" | "desc" }>({ key: 'updatedAt', direction: 'desc' })
   const [showCreateFolder, setShowCreateFolder] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -94,15 +94,11 @@ export default function HomePage() {
   }
 
   const handleDeleteWorkflow = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation() // Prevent navigation
+    e.stopPropagation()
     
-    // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
     await utils.workflow.list.cancel()
-
-    // Snapshot the previous value
     const previousWorkflows = utils.workflow.list.getData()
 
-    // Optimistic update
     utils.workflow.list.setData(undefined, (oldData) => {
         if (!oldData) return []
         return oldData.filter((w) => w.id !== id)
@@ -112,7 +108,6 @@ export default function HomePage() {
         await deleteWorkflow.mutateAsync({ id })
         toast({ title: 'Success', description: 'Workflow deleted' })
     } catch (error) {
-        // Revert on error
         utils.workflow.list.setData(undefined, previousWorkflows)
         toast({
             title: 'Error',
@@ -123,15 +118,11 @@ export default function HomePage() {
   }
 
   const handleDeleteFolder = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation() // Prevent navigation
+    e.stopPropagation()
     
-    // Cancel outgoing refetches
     await utils.folder.list.cancel()
-
-    // Snapshot previous value
     const previousFolders = utils.folder.list.getData()
 
-    // Optimistic update
     utils.folder.list.setData(undefined, (oldData) => {
         if (!oldData) return []
         return oldData.filter((f) => f.id !== id)
@@ -141,7 +132,6 @@ export default function HomePage() {
         await deleteFolder.mutateAsync({ id })
         toast({ title: 'Success', description: 'Folder deleted' })
     } catch (error) {
-        // Revert on error
         utils.folder.list.setData(undefined, previousFolders)
         toast({
             title: 'Error',
@@ -185,10 +175,10 @@ export default function HomePage() {
     if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`
     if (minutes > 0) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`
     return 'just now'
-  }
+  };
 
   return (
-    <div className="min-h-screen bg-black flex">
+    <div suppressHydrationWarning className="min-h-screen bg-black flex">
       {/* Left Sidebar */}
       <div className="w-60 bg-zinc-950 border-r border-zinc-800 flex flex-col">
         {/* User Profile */}
@@ -196,7 +186,7 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <UserButton afterSignOutUrl="/" />
             <div className="flex-1">
-              <div className="text-white text-sm font-medium">Kaustubh Duse</div>
+              <div className="text-white text-sm font-medium">Sameeksha</div>
             </div>
           </div>
         </div>
@@ -277,7 +267,7 @@ export default function HomePage() {
       <div className="flex-1 flex flex-col">
         {/* Top Header */}
         <div className="h-16 bg-zinc-950 flex items-center justify-between px-[5%] mt-4">
-          <h1 className="text-white font-semibold" style={{ fontSize: '14px' }}>Kaustubh Duse's Workspace</h1>
+          <h1 className="text-white font-semibold" style={{ fontSize: '14px' }}>Sameeksha Workspace</h1>
           <Button
             onClick={handleCreateWorkflow}
             className="text-black font-medium hover:opacity-90"
