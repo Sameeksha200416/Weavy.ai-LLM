@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Weavy.ai
 
 Lightweight visual workflow builder for AI-powered data pipelines.
@@ -82,3 +83,6 @@ If the dev server is running it will produce logs; stop the server for an isolat
 
 ---
 _This README is a concise reference — expand sections as needed for onboarding or deploy steps._
+=======
+# Weavy.ai-LLM
+>>>>>>> 837acf430540f90bb5a3981f4163e44e7252aa26
